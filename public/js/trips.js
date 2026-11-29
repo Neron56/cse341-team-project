@@ -6,21 +6,30 @@ document.addEventListener('DOMContentLoaded', () => {
     const template = document.getElementById('trip-card-template');
     const regionFilter = document.getElementById('region-filter');
     const seasonFilter = document.getElementById('season-filter');
+    const previousButton = document.getElementById('trips-prev');
+    const nextButton = document.getElementById('trips-next');
+    const pageStatus = document.getElementById('trips-page-status');
 
     let allTrips = [];
+    let currentPage = 1;
+    let pagination = null;
 
     async function loadTrips() {
         try {
-            const response = await fetch('/api/trips');
+            const params = new URLSearchParams({ page: String(currentPage), limit: '10' });
+            const response = await fetch(`/api/trips?${params}`);
 
             if (!response.ok) {
                 throw new Error('Failed to load trips.');
             }
 
-            allTrips = await response.json();
+            const result = await response.json();
+            allTrips = result.data;
+            pagination = result.pagination;
 
             populateFilters();
             displayTrips(allTrips);
+            updatePagination();
         } catch (error) {
             errorMessage.textContent = error.message;
             errorMessage.hidden = false;
@@ -30,6 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function populateFilters() {
+        if (regionFilter.options.length > 1 || seasonFilter.options.length > 1) return;
         const regions = [...new Set(allTrips.map(trip => trip.region))];
         const seasons = [...new Set(allTrips.map(trip => trip.bestSeason))];
 
@@ -84,6 +94,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function updatePagination() {
+        if (!pagination) return;
+        previousButton.disabled = !pagination.hasPreviousPage;
+        nextButton.disabled = !pagination.hasNextPage;
+        pageStatus.textContent =
+            pagination.total === 0
+                ? 'Page 1 of 1 (0 trips)'
+                : `Page ${pagination.page} of ${pagination.totalPages} (${pagination.total} trips)`;
+    }
+
     function filterTrips() {
         const selectedRegion = regionFilter.value;
         const selectedSeason = seasonFilter.value;
@@ -103,6 +123,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     regionFilter.addEventListener('change', filterTrips);
     seasonFilter.addEventListener('change', filterTrips);
+    previousButton.addEventListener('click', () => {
+        if (pagination?.hasPreviousPage) {
+            currentPage -= 1;
+            loadTrips();
+        }
+    });
+    nextButton.addEventListener('click', () => {
+        if (pagination?.hasNextPage) {
+            currentPage += 1;
+            loadTrips();
+        }
+    });
 
     loadTrips();
 });

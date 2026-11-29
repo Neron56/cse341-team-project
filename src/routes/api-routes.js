@@ -16,7 +16,9 @@ const router = Router();
  *       - Trips
  *     responses:
  *       200:
- *         description: List of all trips
+ *         description: Paginated list of trips
+ *       400:
+ *         description: Invalid page or limit parameter
  *       500:
  *         description: Failed to fetch trips
  */
