@@ -6,6 +6,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const template = document.getElementById('trip-card-template');
     const regionFilter = document.getElementById('region-filter');
     const seasonFilter = document.getElementById('season-filter');
+    const searchInput = document.getElementById('trip-search');
+    const sortSelect = document.getElementById('trip-sort');
+    const orderSelect = document.getElementById('trip-order');
     const previousButton = document.getElementById('trips-prev');
     const nextButton = document.getElementById('trips-next');
     const pageStatus = document.getElementById('trips-page-status');
@@ -17,6 +20,11 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadTrips() {
         try {
             const params = new URLSearchParams({ page: String(currentPage), limit: '10' });
+            if (searchInput.value.trim()) params.set('q', searchInput.value.trim());
+            if (regionFilter.value !== 'all') params.set('region', regionFilter.value);
+            if (seasonFilter.value !== 'all') params.set('season', seasonFilter.value);
+            params.set('sort', sortSelect.value);
+            params.set('order', orderSelect.value);
             const response = await fetch(`/api/trips?${params}`);
 
             if (!response.ok) {
@@ -104,25 +112,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 : `Page ${pagination.page} of ${pagination.totalPages} (${pagination.total} trips)`;
     }
 
-    function filterTrips() {
-        const selectedRegion = regionFilter.value;
-        const selectedSeason = seasonFilter.value;
-
-        const filteredTrips = allTrips.filter(trip => {
-            const matchesRegion =
-                selectedRegion === 'all' || trip.region === selectedRegion;
-
-            const matchesSeason =
-                selectedSeason === 'all' || trip.bestSeason === selectedSeason;
-
-            return matchesRegion && matchesSeason;
-        });
-
-        displayTrips(filteredTrips);
-    }
-
-    regionFilter.addEventListener('change', filterTrips);
-    seasonFilter.addEventListener('change', filterTrips);
+    let searchTimer;
+    searchInput.addEventListener('input', () => {
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(() => {
+            currentPage = 1;
+            loadTrips();
+        }, 250);
+    });
+    regionFilter.addEventListener('change', () => {
+        currentPage = 1;
+        loadTrips();
+    });
+    seasonFilter.addEventListener('change', () => {
+        currentPage = 1;
+        loadTrips();
+    });
+    sortSelect.addEventListener('change', () => {
+        currentPage = 1;
+        loadTrips();
+    });
+    orderSelect.addEventListener('change', () => {
+        currentPage = 1;
+        loadTrips();
+    });
     previousButton.addEventListener('click', () => {
         if (pagination?.hasPreviousPage) {
             currentPage -= 1;

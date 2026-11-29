@@ -8,6 +8,7 @@ import {
   PaginationValidationError,
   parsePositiveInteger,
 } from '../includes/pagination.js';
+import { buildTripFilter, parseTripQuery } from '../includes/trip-query.js';
 
 // API: Get one trip by ID
 export async function getTripById(req, res) {
@@ -37,8 +38,25 @@ export async function getAllTrips(req, res) {
   try {
     const page = parsePositiveInteger(req.query.page, 'page', 1, 1000000);
     const limit = parsePositiveInteger(req.query.limit, 'limit', 10, 100);
-    const result = await findPaginatedTrips({ page, limit });
-    return res.status(200).json(result);
+    const query = parseTripQuery(req.query);
+    const filter = buildTripFilter(query);
+    const result = await findPaginatedTrips({
+      page,
+      limit,
+      filter,
+      sort: query.sort,
+      order: query.order,
+    });
+    return res.status(200).json({
+      ...result,
+      query: {
+        q: query.q,
+        region: query.region,
+        season: query.season,
+        sort: query.sort,
+        order: query.order,
+      },
+    });
   } catch (error) {
     if (error instanceof PaginationValidationError) {
       return res.status(400).json({ error: error.message });

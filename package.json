@@ -15,6 +15,7 @@
 		"start": "node --env-file=.env server.js",
 		"test": "vitest run",
 		"test:pagination": "node --test tests/trip-pagination-unit.test.mjs",
+		"test:trip-search": "node --test tests/trip-search-unit.test.mjs",
 		"test:watch": "vitest",
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix"

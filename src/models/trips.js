@@ -10,11 +10,18 @@ export async function getAllTrips() {
   return Trip.find({}).lean();
 }
 
-export async function getPaginatedTrips({ page = 1, limit = 10, filter = {} } = {}) {
+export async function getPaginatedTrips({
+  page = 1,
+  limit = 10,
+  filter = {},
+  sort = 'name',
+  order = 'asc',
+} = {}) {
   const skip = (page - 1) * limit;
+  const sortDirection = order === 'desc' ? -1 : 1;
   const [data, total] = await Promise.all([
     Trip.find(filter)
-      .sort({ name: 1, id: 1 })
+      .sort({ [sort]: sortDirection, id: sortDirection })
       .skip(skip)
       .limit(limit)
       .lean(),

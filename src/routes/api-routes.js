@@ -14,6 +14,32 @@ const router = Router();
  *     summary: Get all scenic train trips
  *     tags:
  *       - Trips
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, minimum: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, minimum: 1, maximum: 100 }
+ *       - in: query
+ *         name: q
+ *         schema: { type: string, maxLength: 100 }
+ *       - in: query
+ *         name: region
+ *         schema:
+ *           type: string
+ *           enum: [central, northern, kansai, hokkaido]
+ *       - in: query
+ *         name: season
+ *         schema:
+ *           type: string
+ *           enum: [spring, summer, autumn, winter]
+ *       - in: query
+ *         name: sort
+ *         schema: { type: string, enum: [name, region] }
+ *       - in: query
+ *         name: order
+ *         schema: { type: string, enum: [asc, desc] }
  *     responses:
  *       200:
  *         description: Paginated list of trips

@@ -4,6 +4,9 @@
 <h1><%= title %></h1>
 
 <div id="filters">
+    <label for="trip-search">Search trips:</label>
+    <input id="trip-search" type="search" placeholder="Name or description">
+
     Search by Region:
     <select id="region-filter">
         <option value="all">All Regions</option>
@@ -12,6 +15,18 @@
     Search by Season:
     <select id="season-filter">
         <option value="all">Any Season</option>
+    </select>
+
+    <label for="trip-sort">Sort by:</label>
+    <select id="trip-sort">
+        <option value="name">Name</option>
+        <option value="region">Region</option>
+    </select>
+
+    <label for="trip-order">Order:</label>
+    <select id="trip-order">
+        <option value="asc">Ascending</option>
+        <option value="desc">Descending</option>
     </select>
 </div>
 
