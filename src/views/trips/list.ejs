@@ -4,6 +4,9 @@
 <h1><%= title %></h1>
 
 <div id="filters">
+    <label for="trip-search">Search trips:</label>
+    <input id="trip-search" type="search" placeholder="Name or description">
+
     Search by Region:
     <select id="region-filter">
         <option value="all">All Regions</option>
@@ -13,6 +16,18 @@
     <select id="season-filter">
         <option value="all">Any Season</option>
     </select>
+
+    <label for="trip-sort">Sort by:</label>
+    <select id="trip-sort">
+        <option value="name">Name</option>
+        <option value="region">Region</option>
+    </select>
+
+    <label for="trip-order">Order:</label>
+    <select id="trip-order">
+        <option value="asc">Ascending</option>
+        <option value="desc">Descending</option>
+    </select>
 </div>
 
 <div id="trips-loading">Loading trips...</div>
@@ -20,6 +35,12 @@
 <div id="trips-error" hidden></div>
 
 <div class="routes-grid" id="trips-list"></div>
+
+<nav id="trips-pagination" aria-label="Trips pagination">
+    <button type="button" id="trips-prev">Previous</button>
+    <span id="trips-page-status"></span>
+    <button type="button" id="trips-next">Next</button>
+</nav>
 
 <template id="trip-card-template">
     <div class="route-card">

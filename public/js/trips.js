@@ -6,21 +6,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const template = document.getElementById('trip-card-template');
     const regionFilter = document.getElementById('region-filter');
     const seasonFilter = document.getElementById('season-filter');
+    const searchInput = document.getElementById('trip-search');
+    const sortSelect = document.getElementById('trip-sort');
+    const orderSelect = document.getElementById('trip-order');
+    const previousButton = document.getElementById('trips-prev');
+    const nextButton = document.getElementById('trips-next');
+    const pageStatus = document.getElementById('trips-page-status');
 
     let allTrips = [];
+    let currentPage = 1;
+    let pagination = null;
 
     async function loadTrips() {
         try {
-            const response = await fetch('/api/trips');
+            const params = new URLSearchParams({ page: String(currentPage), limit: '10' });
+            if (searchInput.value.trim()) params.set('q', searchInput.value.trim());
+            if (regionFilter.value !== 'all') params.set('region', regionFilter.value);
+            if (seasonFilter.value !== 'all') params.set('season', seasonFilter.value);
+            params.set('sort', sortSelect.value);
+            params.set('order', orderSelect.value);
+            const response = await fetch(`/api/trips?${params}`);
 
             if (!response.ok) {
                 throw new Error('Failed to load trips.');
             }
 
-            allTrips = await response.json();
+            const result = await response.json();
+            allTrips = result.data;
+            pagination = result.pagination;
 
             populateFilters();
             displayTrips(allTrips);
+            updatePagination();
         } catch (error) {
             errorMessage.textContent = error.message;
             errorMessage.hidden = false;
@@ -30,6 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function populateFilters() {
+        if (regionFilter.options.length > 1 || seasonFilter.options.length > 1) return;
         const regions = [...new Set(allTrips.map(trip => trip.region))];
         const seasons = [...new Set(allTrips.map(trip => trip.bestSeason))];
 
@@ -84,25 +102,52 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function filterTrips() {
-        const selectedRegion = regionFilter.value;
-        const selectedSeason = seasonFilter.value;
-
-        const filteredTrips = allTrips.filter(trip => {
-            const matchesRegion =
-                selectedRegion === 'all' || trip.region === selectedRegion;
-
-            const matchesSeason =
-                selectedSeason === 'all' || trip.bestSeason === selectedSeason;
-
-            return matchesRegion && matchesSeason;
-        });
-
-        displayTrips(filteredTrips);
+    function updatePagination() {
+        if (!pagination) return;
+        previousButton.disabled = !pagination.hasPreviousPage;
+        nextButton.disabled = !pagination.hasNextPage;
+        pageStatus.textContent =
+            pagination.total === 0
+                ? 'Page 1 of 1 (0 trips)'
+                : `Page ${pagination.page} of ${pagination.totalPages} (${pagination.total} trips)`;
     }
 
-    regionFilter.addEventListener('change', filterTrips);
-    seasonFilter.addEventListener('change', filterTrips);
+    let searchTimer;
+    searchInput.addEventListener('input', () => {
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(() => {
+            currentPage = 1;
+            loadTrips();
+        }, 250);
+    });
+    regionFilter.addEventListener('change', () => {
+        currentPage = 1;
+        loadTrips();
+    });
+    seasonFilter.addEventListener('change', () => {
+        currentPage = 1;
+        loadTrips();
+    });
+    sortSelect.addEventListener('change', () => {
+        currentPage = 1;
+        loadTrips();
+    });
+    orderSelect.addEventListener('change', () => {
+        currentPage = 1;
+        loadTrips();
+    });
+    previousButton.addEventListener('click', () => {
+        if (pagination?.hasPreviousPage) {
+            currentPage -= 1;
+            loadTrips();
+        }
+    });
+    nextButton.addEventListener('click', () => {
+        if (pagination?.hasNextPage) {
+            currentPage += 1;
+            loadTrips();
+        }
+    });
 
     loadTrips();
 });
