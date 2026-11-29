@@ -2,7 +2,12 @@
 import {
   getTripById as findTripById,
   getAllTrips as findAllTrips,
+  getPaginatedTrips as findPaginatedTrips,
 } from '../models/trips.js';
+import {
+  PaginationValidationError,
+  parsePositiveInteger,
+} from '../includes/pagination.js';
 
 // API: Get one trip by ID
 export async function getTripById(req, res) {
@@ -30,10 +35,14 @@ export async function getTripById(req, res) {
 // API: Get all trips
 export async function getAllTrips(req, res) {
   try {
-    const trips = await findAllTrips();
-
-    return res.status(200).json(trips);
+    const page = parsePositiveInteger(req.query.page, 'page', 1, 1000000);
+    const limit = parsePositiveInteger(req.query.limit, 'limit', 10, 100);
+    const result = await findPaginatedTrips({ page, limit });
+    return res.status(200).json(result);
   } catch (error) {
+    if (error instanceof PaginationValidationError) {
+      return res.status(400).json({ error: error.message });
+    }
     console.error('Error fetching trips:', error);
 
     return res.status(500).json({
