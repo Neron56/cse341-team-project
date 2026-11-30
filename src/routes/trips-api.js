@@ -1,12 +1,15 @@
 
 import { getDb } from '../db/connect.js';
 
+const escapeRegex = (value) =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
  * @swagger
  * /api/trips:
  *   get:
- *     summary: Get paginated trips
- *     description: Returns trips in paginated results.
+ *     summary: Get, search, and filter trips
+ *     description: Returns paginated trips with optional region, season, and keyword filters.
  *     tags:
  *       - Trips
  *     parameters:
@@ -15,39 +18,27 @@ import { getDb } from '../db/connect.js';
  *         schema:
  *           type: integer
  *           default: 1
- *           minimum: 1
- *         description: Page number
  *       - in: query
  *         name: limit
  *         schema:
  *           type: integer
  *           default: 10
- *           minimum: 1
  *           maximum: 100
- *         description: Number of trips per page
+ *       - in: query
+ *         name: region
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: season
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
  *     responses:
  *       200:
- *         description: Paginated list of trips
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 trips:
- *                   type: array
- *                   items:
- *                     type: object
- *                 pagination:
- *                   type: object
- *                   properties:
- *                     currentPage:
- *                       type: integer
- *                     totalPages:
- *                       type: integer
- *                     totalTrips:
- *                       type: integer
- *                     limit:
- *                       type: integer
+ *         description: Trips with pagination and filter options
  *       400:
  *         description: Invalid pagination parameters
  *       500:
@@ -70,13 +61,51 @@ const tripsApi = async (req, res, next) => {
             });
         }
 
+        const region = typeof req.query.region === 'string'
+            ? req.query.region.trim()
+            : '';
+
+        const season = typeof req.query.season === 'string'
+            ? req.query.season.trim()
+            : '';
+
+        const search = typeof req.query.search === 'string'
+            ? req.query.search.trim()
+            : '';
+
+        const filter = {};
+
+        if (region && region !== 'all') {
+            filter.region = region;
+        }
+
+        if (season && season !== 'all') {
+            filter.bestSeason = season;
+        }
+
+        if (search) {
+            const pattern = escapeRegex(search);
+
+            filter.$or = [
+                { name: { $regex: pattern, $options: 'i' } },
+                { description: { $regex: pattern, $options: 'i' } }
+            ];
+        }
+
         const db = getDb();
-        const totalTrips = await db.collection('trips').countDocuments({});
+        const collection = db.collection('trips');
+
+        const [totalTrips, regions, seasons] = await Promise.all([
+            collection.countDocuments(filter),
+            collection.distinct('region'),
+            collection.distinct('bestSeason')
+        ]);
+
         const totalPages = Math.ceil(totalTrips / limit);
         const skip = (page - 1) * limit;
 
-        const trips = await db.collection('trips')
-            .find({})
+        const trips = await collection
+            .find(filter)
             .skip(skip)
             .limit(limit)
             .toArray();
@@ -88,6 +117,10 @@ const tripsApi = async (req, res, next) => {
                 totalPages,
                 totalTrips,
                 limit
+            },
+            filters: {
+                regions: regions.filter(Boolean).sort(),
+                seasons: seasons.filter(Boolean).sort()
             }
         });
     } catch (error) {
