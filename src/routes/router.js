@@ -2,6 +2,7 @@ import railTripsRouter from './trips.js';
 import { trainsApi, trainsPage } from './trains.js';
 import { Router } from 'express';
 import { homePage, aboutPage, testErrorPage } from './index.js';
+import tripsApi from './trips-api.js';
 
 const router = Router();
 
@@ -13,6 +14,9 @@ router.get('/about', aboutPage);
 
 // Trains page
 router.get('/trains', trainsPage);
+
+// Trips API
+router.get('/api/trips', tripsApi);
 
 // Trains API
 router.get('/api/trains', trainsApi);
