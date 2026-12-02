@@ -1,0 +1,43 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "User Dashboard API", "version": "1.0.0" },
+  "paths": {
+    "/api/dashboard/bookings": {
+      "get": {
+        "summary": "List the signed-in user's bookings",
+        "description": "Matches the current account email to any passenger email, ignoring case and surrounding whitespace. Admins are also self-scoped. No query parameters are supported. Responses use Cache-Control: no-store. Passenger contact details and internal fields are excluded.",
+        "security": [{ "sessionCookie": [] }],
+        "responses": {
+          "200": {
+            "description": "All matching bookings, newest first. An empty list is valid.",
+            "content": { "application/json": { "schema": {
+              "type": "object", "required": ["bookings"], "additionalProperties": false,
+              "properties": { "bookings": { "type": "array", "items": { "$ref": "#/components/schemas/BookingSummary" } } }
+            } } }
+          },
+          "400": { "description": "Unsupported query parameters", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": "Query parameters are not supported." } } } },
+          "401": { "description": "No session or current account", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": "Authentication required" } } } },
+          "500": { "description": "Database failure", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": "Unable to load your bookings." } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "sessionCookie": { "type": "apiKey", "in": "cookie", "name": "connect.sid" } },
+    "schemas": {
+      "BookingSummary": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "scheduleId", "tripId", "ticketClass", "selectedDay"],
+        "properties": {
+          "id": { "type": "string" },
+          "scheduleId": { "type": "integer" },
+          "tripId": { "type": "string" },
+          "ticketClass": { "type": "string" },
+          "selectedDay": { "type": "string", "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Error": { "type": "object", "required": ["error"], "additionalProperties": false, "properties": { "error": { "type": "string" } } }
+    }
+  }
+}

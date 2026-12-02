@@ -4,10 +4,9 @@ const processLoginForm = async (req,res) => {
     const {email, password} = req.body;
     try{
         const user = await authenticateUser(email, password);
-        console.log(user)
         if(user){
             req.session.user = user;
-            res.redirect('/');
+            res.redirect(user.role === 'admin' ? '/adminDashboard' : '/dashboard');
         } else {
             res.redirect('/login');
         }

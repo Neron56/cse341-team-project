@@ -6,8 +6,10 @@ import { loginPage, registerPage } from './users.js';
 import { processLoginForm, processLogout, processUserRegistrationForm, } from '../controllers/users.js';
 import { adminPage } from './admin.js';
 import { requirePageRole } from '../middleware/auth.js';
+import dashboardRouter from './dashboard.js';
 
 const router = Router();
+router.use(dashboardRouter);
 
 // Home page
 router.get('/', homePage);

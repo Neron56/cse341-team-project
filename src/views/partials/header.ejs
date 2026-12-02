@@ -41,11 +41,13 @@
                     <% if (isLoggedIn) { %>
                         <% if (isAdmin){ %>
                             <li><a href="/adminDashboard">Admin Dashboard</a></li>
+                        <% } else { %>
+                            <li><a href="/dashboard">My Dashboard</a></li>
                         <% } %>
                         <li><a href="/logout">Logout</a></li>
                         <% } else { %>
-                            <li><a href="/login">login</a></li>
-                            <li><a href="/register">register</a></li>
+                            <li><a href="/login">Login</a></li>
+                            <li><a href="/register">Register</a></li>
                     <% } %>
                     <li><a href="/404">404</a></li>
                     <li><a href="/500">500</a></li>
