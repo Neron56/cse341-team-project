@@ -1,0 +1,18 @@
+<%- include('partials/header') %>
+<section class="content" aria-labelledby="dashboard-title">
+  <h1 id="dashboard-title">Welcome, <%= user.displayName %></h1>
+  <nav aria-label="Account management">
+    <ul>
+      <li><a href="/bookings-admin">Manage bookings</a></li>
+      <li><a href="/admin/users">Manage my profile</a></li>
+    </ul>
+  </nav>
+  <h2>My bookings</h2>
+  <p id="dashboard-status" role="status" aria-live="polite">Loading your bookings...</p>
+  <a id="dashboard-login" href="/login" hidden>Sign in again</a>
+  <button id="dashboard-retry" type="button" hidden>Try again</button>
+  <div id="dashboard-bookings" aria-busy="true"></div>
+  <noscript>Enable JavaScript to load your bookings.</noscript>
+</section>
+<script src="/js/dashboard.js" defer></script>
+<%- include('partials/footer') %>
