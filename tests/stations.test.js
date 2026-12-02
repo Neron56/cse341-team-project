@@ -1,3 +1,4 @@
+
 import { describe, expect, test } from 'vitest';
 import request from 'supertest';
 import app from '../app.js';
@@ -35,5 +36,29 @@ describe('GET /api/stations', () => {
                 })
             ])
         );
+    });
+});
+
+describe('GET /api/stations/:stationId', () => {
+    test('returns a station by ID', async () => {
+        const response = await request(app).get('/api/stations/nagoya');
+
+        expect(response.status).toBe(200);
+        expect(response.body.station).toEqual(
+            expect.objectContaining({
+                id: 'nagoya',
+                name: 'Nagoya Station',
+                prefecture: 'Aichi'
+            })
+        );
+    });
+
+    test('returns 404 for an unknown station', async () => {
+        const response = await request(app).get('/api/stations/unknown');
+
+        expect(response.status).toBe(404);
+        expect(response.body).toEqual({
+            error: 'Station not found.'
+        });
     });
 });

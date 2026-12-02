@@ -3,7 +3,7 @@ import { trainsApi, trainsPage } from './trains.js';
 import { Router } from 'express';
 import { homePage, aboutPage, testErrorPage } from './index.js';
 import tripsApi from './trips-api.js';
-import stationsApi from './stations.js';
+import stationsApi, { stationByIdApi } from './stations.js';
 
 const router = Router();
 
@@ -30,5 +30,7 @@ router.get('/500', testErrorPage);
 
 // Stations API
 router.get('/api/stations', stationsApi);
+
+router.get('/api/stations/:stationId', stationByIdApi);
 
 export default router;
