@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { homePage, aboutPage, testErrorPage } from './index.js';
 import tripsApi from './trips-api.js';
 import stationsApi, { stationByIdApi } from './stations.js';
+import tripStationsApi from './trip-stations.js';
 
 const router = Router();
 
@@ -32,5 +33,7 @@ router.get('/500', testErrorPage);
 router.get('/api/stations', stationsApi);
 
 router.get('/api/stations/:stationId', stationByIdApi);
+
+router.get('/api/trips/:tripId/stations', tripStationsApi);
 
 export default router;
