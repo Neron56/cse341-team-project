@@ -66,14 +66,37 @@
                 "desc"
               ]
             }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "description": "Only return users with this role",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "user"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "description": "Case-insensitive partial match on display name, username, or email",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Users returned successfully"
+            "description": "Users returned successfully. An empty data array means nothing matched."
           },
           "400": {
-            "description": "Invalid page, limit, or sort value"
+            "description": "Invalid page, limit, order, sort, role, or search value"
           },
           "401": {
             "description": "Not authenticated"

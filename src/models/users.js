@@ -61,3 +61,6 @@ export async function getPaginatedUsers({ filter = {} ,page, limit, sort, order 
     ]);
     return { users, totalUsers };
 };
+export async function getRoleByName(roleName){
+    return await role.findOne({ name: roleName }).lean();
+};
