@@ -1,9 +1,11 @@
-import { beforeAll, describe, expect, inject, test } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, inject, test } from 'vitest';
 import mongoose from 'mongoose';
-import request from 'supertest';
-import app from '../app.js';
 import { getDb } from '../src/db/connect.js';
 import { bookingReference, insertBookingRecords } from './helpers/booking-records.js';
+import { adminClient, bookingClient } from './helpers/bookings-auth.js';
+
+let browser;
+beforeEach(async () => { browser = await adminClient(); });
 
 beforeAll(() => {
   // Guard the actual shared connection before any of this file's fixture writes.
@@ -24,11 +26,31 @@ const expectPage = (body, page, totalItems, limit = 10) => {
 };
 
 describe('W06 bookings pagination and filter endpoint integration', () => {
+  test('standard-user combined-filter totals exclude another owner even across pages', async () => {
+    const owner = await bookingClient('alice');
+    const other = await bookingClient('bob');
+    const own = await insertBookingRecords(Array.from({ length: 12 }, (_, index) => ({
+      createdAt: new Date(Date.UTC(2026, 11, 4, 0, index)), ticketClass: 'premium'
+    })), { userId: owner.userId });
+    await insertBookingRecords(Array.from({ length: 4 }, (_, index) => ({
+      createdAt: new Date(Date.UTC(2026, 11, 4, 0, index)), ticketClass: 'premium'
+    })), { userId: other.userId, startIndex: 100 });
+    const query = 'ticketClass=premium&startDate=2026-12-04&endDate=2026-12-04';
+    const first = await owner.agent.get(`/api/bookings?${query}`).expect(200);
+    const second = await owner.agent.get(`/api/bookings?${query}&page=2`).expect(200);
+    expectPage(first.body, 1, 12);
+    expectPage(second.body, 2, 12);
+    expect([first.body.bookings.length, second.body.bookings.length]).toEqual([10, 2]);
+    const actual = [...first.body.bookings, ...second.body.bookings];
+    expect(new Set(actual.map((booking) => booking.id))).toEqual(new Set(own.map((booking) => booking.id)));
+    expect(actual.every((booking) => booking.userId === owner.userId)).toBe(true);
+  });
+
   test('default pages return every booking exactly once in newest-first order with complete metadata', async () => {
     await insertBookingRecords(Array.from({ length: 31 }, (_, index) => ({ createdAt: new Date(Date.UTC(2026, 11, 1, index)) })));
     const actual = [];
     for (const page of [1, 2, 3, 4]) {
-      const response = await request(app).get(`/api/bookings?page=${page}`).expect(200).expect('Content-Type', /json/);
+      const response = await browser.get(`/api/bookings?page=${page}`).expect(200).expect('Content-Type', /json/);
       expect(response.body.bookings).toHaveLength(page === 4 ? 1 : 10);
       expectPage(response.body, page, 31);
       expect(response.body.sort).toEqual({ by: 'createdAt', order: 'desc' });
@@ -47,7 +69,7 @@ describe('W06 bookings pagination and filter endpoint integration', () => {
     await insertBookingRecords(records);
     const actual = [];
     for (const page of [1, 2, 3]) {
-      const response = await request(app).get(`/api/bookings?ticketClass=premium&page=${page}`).expect(200);
+      const response = await browser.get(`/api/bookings?ticketClass=premium&page=${page}`).expect(200);
       expectPage(response.body, page, 26);
       expect(response.body.bookings).toHaveLength(page === 3 ? 6 : 10);
       expect(response.body.bookings.every((booking) => booking.ticketClass === 'premium')).toBe(true);
@@ -67,8 +89,8 @@ describe('W06 bookings pagination and filter endpoint integration', () => {
       { createdAt: '2026-12-05T00:00:00.000Z' }
     ]);
     const query = 'startDate=2026-12-04&endDate=2026-12-04&limit=2';
-    const first = await request(app).get(`/api/bookings?${query}`).expect(200);
-    const second = await request(app).get(`/api/bookings?${query}&page=2`).expect(200);
+    const first = await browser.get(`/api/bookings?${query}`).expect(200);
+    const second = await browser.get(`/api/bookings?${query}&page=2`).expect(200);
     expect(ids(first)).toEqual([bookingReference(3), bookingReference(2)]);
     expect(ids(second)).toEqual([bookingReference(1)]);
     expectPage(first.body, 1, 3, 2);
@@ -87,8 +109,8 @@ describe('W06 bookings pagination and filter endpoint integration', () => {
       { createdAt: '2026-12-04T00:00:00Z' }
     ]);
     const query = 'ticketClass=premium&startDate=2026-12-02&endDate=2026-12-03&sort=asc&limit=2';
-    const first = await request(app).get(`/api/bookings?${query}`).expect(200);
-    const second = await request(app).get(`/api/bookings?${query}&page=2`).expect(200);
+    const first = await browser.get(`/api/bookings?${query}`).expect(200);
+    const second = await browser.get(`/api/bookings?${query}&page=2`).expect(200);
     expect(ids(first)).toEqual([bookingReference(1), bookingReference(3)]);
     expect(ids(second)).toEqual([bookingReference(5)]);
     expectPage(first.body, 1, 3, 2);
@@ -99,7 +121,7 @@ describe('W06 bookings pagination and filter endpoint integration', () => {
 
   test('no matching filters return zero metadata even though other bookings exist', async () => {
     await insertBookingRecords([{ createdAt: '2026-12-04T12:00:00Z' }]);
-    const response = await request(app).get('/api/bookings?ticketClass=first&startDate=2027-01-01').expect(200);
+    const response = await browser.get('/api/bookings?ticketClass=first&startDate=2027-01-01').expect(200);
     expect(response.body.bookings).toEqual([]);
     expectPage(response.body, 1, 0);
     expect(response.body.filters).toEqual({ ticketClass: 'first', startDate: '2027-01-01', endDate: null });
@@ -108,7 +130,7 @@ describe('W06 bookings pagination and filter endpoint integration', () => {
 
   test('an out-of-range filtered page keeps the requested page and accurate matching totals', async () => {
     await insertBookingRecords([{ createdAt: '2026-12-04T12:00:00Z', ticketClass: 'first' }]);
-    const response = await request(app).get('/api/bookings?ticketClass=first&page=2').expect(200);
+    const response = await browser.get('/api/bookings?ticketClass=first&page=2').expect(200);
     expect(response.body.bookings).toEqual([]);
     expectPage(response.body, 2, 1);
   });
@@ -117,7 +139,7 @@ describe('W06 bookings pagination and filter endpoint integration', () => {
   ('invalid query %s returns JSON 400 and leaves booking data unchanged', async (query) => {
     await insertBookingRecords([{ createdAt: '2026-12-04T12:00:00Z' }]);
     const before = await getDb().collection('bookings').find({}).toArray();
-    const response = await request(app).get(`/api/bookings?${query}`).expect(400).expect('Content-Type', /json/);
+    const response = await browser.get(`/api/bookings?${query}`).expect(400).expect('Content-Type', /json/);
     expect(response.body.error).toEqual(expect.any(String));
     expect(await getDb().collection('bookings').find({}).toArray()).toEqual(before);
   });
