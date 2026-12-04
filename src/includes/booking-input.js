@@ -21,6 +21,9 @@ export async function bookingInput(body) {
     || !Array.isArray(passengers)) {
     throw new BookingInputError('Invalid booking details');
   }
+  if (passengers.some((passenger) => !passenger || typeof passenger !== 'object' || Array.isArray(passenger))) {
+    throw new BookingInputError('Each passenger must be an object.');
+  }
   const options = await getBookingOptions(scheduleId);
   if (!options) throw new BookingInputError('Schedule not found', 404);
   if (!options.schedule.daysOfWeek.includes(selectedDay)
