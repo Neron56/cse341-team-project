@@ -92,6 +92,32 @@ This feature branch builds on the unmerged W03 booking PR. Its first PR adds
 pagination; its second PR adds class/date filters after that pagination work.
 Integration with the team's accepted authentication baseline remains separate.
 
+### W06 protected booking API prerequisite
+
+The W06 integration branch combines W05 booking queries with the team's core
+authentication from PR #13. It preserves the shared Mongoose/native connection
+and requires a private `SESSION_SECRET` of at least 32 characters at startup.
+The inherited memory session store is for local/single-process use; persistent
+session storage and final auth integration remain deployment prerequisites.
+
+Signed-in users can call `GET/POST /api/bookings` and
+`GET/PATCH/DELETE /api/bookings/:id`. IDs are public JR references. The list
+and its pagination totals are scoped to the account's `userId`; admins see all.
+Legacy bookings without an owner remain admin-only. The server assigns owner,
+reference, creation date, and schedule-derived trip; JSON writes cannot replace
+them. Create returns 201 plus a Location header, update returns `{ booking }`,
+and deletion returns `{ deletedId }`. Writes accept JSON only. The booking
+form, admin page, and confirmation page also require sign-in.
+
+Tests use only the existing injected Memory Server URI and a test-only session
+secret in `tests/setup.js`; no `.env` file is loaded. Each test gets reset starter
+data. `tests/helpers/bookings-auth.js` signs fixture accounts in through the
+real `/login` route. W06 read, write, and query tests are separate issues/PRs.
+See [the prerequisite contract](docs/w06-bookings-api-spec.md).
+
+The temporary `npm run demo:bookings` now prints disposable admin credentials.
+Keep that terminal off-screen during recording, then sign in to view the demo.
+
 ### Automated Test Setup
 
 The application and automated tests share the database initialization function in `src/db/initialize.js`. The normal `db:import` command runs it against the database configured in `.env`. Automated tests run it against a temporary MongoDB database instead.

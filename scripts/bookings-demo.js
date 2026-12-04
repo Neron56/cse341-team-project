@@ -1,4 +1,6 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import { randomBytes } from 'node:crypto';
+import bcrypt from 'bcrypt';
 import { closeDb, connectToDb } from '../src/db/connect.js';
 import { initializeDatabase } from '../src/db/initialize.js';
 
@@ -23,9 +25,16 @@ try {
   mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 30_000 } });
   const db = await connectToDb({ connectionString: mongo.getUri(), databaseName: 'booking-demo' });
   await initializeDatabase(db);
+  process.env.SESSION_SECRET = randomBytes(48).toString('hex');
+  const { default: User } = await import('../src/models/schemas/users.js');
+  const role = await db.collection('roles').findOne({ name: 'admin' });
+  const adminEmail = 'booking-admin@example.test';
+  const adminPassword = randomBytes(20).toString('hex');
+  const admin = await User.create({ displayName: 'Booking Demo Admin', username: 'booking-demo-admin', email: adminEmail, role: role._id, passwordHash: await bcrypt.hash(adminPassword, 12) });
   const classes = ['standard', 'premium', 'first'];
   const documents = Array.from({ length: 36 }, (_, index) => ({
     id: `JRDEMO${String(index + 1).padStart(4, '0')}`,
+    userId: admin._id,
     scheduleId: 1, tripId: 'alpine-panorama', ticketClass: classes[index % 3],
     selectedDay: 'monday',
     passengers: [{ firstName: `Demo ${index + 1}`, lastName: 'Rider', email: `demo${index + 1}@example.test`, phone: '+1 202-555-0101' }],
@@ -42,6 +51,9 @@ try {
     server.once('error', reject);
   });
   console.log(`Temporary booking demo: http://127.0.0.1:${port}/bookings`);
+  console.log(`Temporary admin email: ${adminEmail}`);
+  console.log(`Temporary admin password: ${adminPassword}`);
+  console.log('Keep these disposable credentials off-screen when recording.');
   console.log('36 fictional bookings, November 1-12, 2026 (UTC), 12 per ticket class.');
   console.log('Stop with Ctrl+C to discard the temporary database.');
   const shutdown = async () => {

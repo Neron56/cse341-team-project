@@ -13,6 +13,7 @@ const passengerSchema = new mongoose.Schema({
 }, { _id: false });
 
 const bookingSchema = new mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'user' },
   id: { type: String, required: true, unique: true, trim: true },
   scheduleId: {
     type: Number,
