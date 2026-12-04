@@ -1,8 +1,7 @@
+import { adminClient } from './helpers/bookings-auth.js';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, test, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
-import request from 'supertest';
-import app from '../app.js';
 
 const clientScript = await readFile(new URL('../public/js/bookings.js', import.meta.url), 'utf8');
 
@@ -14,7 +13,7 @@ const result = (bookings = [], page = 1, totalItems = bookings.length) => ({ boo
 const ok = (body) => ({ ok: true, json: async () => body });
 
 const renderPage = async (fetchResponse) => {
-  const response = await request(app).get('/bookings-admin');
+  const response = await (await adminClient()).get('/bookings-admin');
   const dom = new JSDOM(response.text, {
     url: 'http://localhost/bookings-admin',
     runScripts: 'outside-only'

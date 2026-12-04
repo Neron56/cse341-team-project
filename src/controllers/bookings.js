@@ -1,16 +1,18 @@
 import {
   createBooking,
   getBookingsPage,
-  getBookingById
+  updateBookingById,
+  deleteBookingById
 } from '../models/bookings.js';
 import { getBookingOptions } from '../models/booking-options.js';
 import { BookingQueryError, parseBookingQuery } from '../includes/booking-query.js';
+import { bookingFields, bookingInput, BookingInputError, validateBookingFields } from '../includes/booking-input.js';
 
 export async function getAllBookings(req, res) {
   res.set('Cache-Control', 'no-store');
   try {
     const options = parseBookingQuery(req.query);
-    const { bookings, totalItems } = await getBookingsPage(options);
+    const { bookings, totalItems } = await getBookingsPage({ ...options, userId: req.user.role === 'admin' ? undefined : req.user.id });
     const totalPages = Math.ceil(totalItems / options.limit);
     return res.status(200).json({
       bookings,
@@ -68,6 +70,7 @@ export async function processBookingRequest(req, res, next) {
     }
 
     const booking = await createBooking({
+      userId: req.user.id,
       scheduleId: options.schedule.id,
       tripId: options.schedule.tripId,
       ticketClass,
@@ -85,12 +88,56 @@ export async function processBookingRequest(req, res, next) {
 
 export async function bookingConfirmationPage(req, res, next) {
   try {
-    const booking = await getBookingById(req.params.bookingId);
-    if (!booking) {
-      return next(Object.assign(new Error('Booking not found'), { status: 404 }));
-    }
-    return res.render('trips/confirm', { title: 'Trip Confirmation', booking });
+    return res.render('trips/confirm', { title: 'Trip Confirmation', booking: req.booking });
   } catch (error) {
     return next(error);
+  }
+}
+
+export function getBooking(req, res) {
+  return res.status(200).json({ booking: req.booking });
+}
+
+const bookingFailure = (error, res, action) => {
+  if (error instanceof BookingInputError) return res.status(error.status).json({ error: error.message });
+  if (error.name === 'ValidationError' || error.name === 'CastError') {
+    return res.status(400).json({ error: 'Invalid passenger or booking details' });
+  }
+  console.error(`Failed to ${action} booking:`, error);
+  return res.status(500).json({ error: `Failed to ${action} booking` });
+};
+
+export async function createBookingApi(req, res) {
+  try {
+    validateBookingFields(req.body);
+    const fields = await bookingInput(req.body);
+    const booking = await createBooking({ ...fields, userId: req.user.id });
+    res.location(`/api/bookings/${booking.id}`);
+    return res.status(201).json({ booking });
+  } catch (error) {
+    return bookingFailure(error, res, 'create');
+  }
+}
+
+export async function updateBookingApi(req, res) {
+  try {
+    validateBookingFields(req.body, true);
+    const candidate = Object.fromEntries(bookingFields.map((field) => [field, req.booking[field]]));
+    const fields = await bookingInput({ ...candidate, ...req.body });
+    const booking = await updateBookingById(req.booking.id, fields);
+    if (!booking) return res.status(404).json({ error: 'Booking not found' });
+    return res.status(200).json({ booking });
+  } catch (error) {
+    return bookingFailure(error, res, 'update');
+  }
+}
+
+export async function deleteBookingApi(req, res) {
+  try {
+    const deleted = await deleteBookingById(req.booking.id);
+    if (!deleted) return res.status(404).json({ error: 'Booking not found' });
+    return res.status(200).json({ deletedId: deleted.id });
+  } catch (error) {
+    return bookingFailure(error, res, 'delete');
   }
 }

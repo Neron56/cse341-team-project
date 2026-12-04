@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import Booking from './schemas/bookings.js';
 
-export async function createBooking({ scheduleId, tripId, ticketClass, selectedDay, passengers }) {
+export async function createBooking({ userId, scheduleId, tripId, ticketClass, selectedDay, passengers }) {
   const booking = await Booking.create({
     id: `JR${randomBytes(8).toString('hex').toUpperCase()}`,
+    userId,
     scheduleId,
     tripId,
     ticketClass,
@@ -24,9 +25,10 @@ export async function getAllBookings() {
   return Booking.find({}).sort({ createdAt: -1, _id: -1 }).lean();
 }
 
-export async function getBookingsPage({ page, limit, sort, filters = {} }) {
+export async function getBookingsPage({ page, limit, sort, filters = {}, userId }) {
   const direction = sort === 'asc' ? 1 : -1;
   const query = {};
+  if (userId) query.userId = userId;
   if (filters.ticketClass) query.ticketClass = filters.ticketClass;
   if (filters.startDate || filters.endDate) {
     query.createdAt = {};
@@ -46,4 +48,14 @@ export async function getBookingsPage({ page, limit, sort, filters = {} }) {
 
 export async function getBookingById(id) {
   return Booking.findOne({ id }).lean();
+}
+
+export async function updateBookingById(id, { scheduleId, tripId, ticketClass, selectedDay, passengers }) {
+  return Booking.findOneAndUpdate({ id }, { $set: { scheduleId, tripId, ticketClass, selectedDay, passengers } }, {
+    returnDocument: 'after', runValidators: true
+  }).lean();
+}
+
+export async function deleteBookingById(id) {
+  return Booking.findOneAndDelete({ id }).lean();
 }
