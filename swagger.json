@@ -11,10 +11,166 @@
       "description": "Current server"
     }
   ],
+  "components": {
+    "schemas": {
+      "Schedule": {
+        "type": "object",
+        "required": [
+          "id",
+          "tripId",
+          "arrivalTime",
+          "daysOfWeek",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "tripId": {
+            "type": "string",
+            "example": "alpine-panorama"
+          },
+          "departureTime": {
+            "type": "string",
+            "example": "08:30"
+          },
+          "arrivalTime": {
+            "type": "string",
+            "example": "13:00"
+          },
+          "daysOfWeek": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+              ]
+            }
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "ScheduleError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
   "paths": {
+    "/api/schedules": {
+      "get": {
+        "summary": "Get all schedules",
+        "tags": [
+          "schedules"
+        ],
+        "responses": {
+          "200": {
+            "description": "Schedules returned successfully as a JSON array",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Schedule"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unable to retrieve schedules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{id}": {
+      "get": {
+        "summary": "Get a schedule by numeric ID",
+        "tags": [
+          "schedules"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "The numeric schedule ID",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Schedule returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Schedule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid schedule ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Schedule not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unable to retrieve schedule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/trips/{tripId}/schedules": {
       "get": {
-        "summary": "Get a schedule by trip id",
+        "summary": "Get schedules for a trip",
         "tags": [
           "schedules"
         ],
@@ -42,18 +198,51 @@
         ],
         "responses": {
           "200": {
-            "description": "schedule returned successfully"
+            "description": "Schedules returned successfully as a JSON array",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Schedule"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid month",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleError"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Schedule not found"
+            "description": "Trip not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleError"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Unable to retrieve schedule"
+            "description": "Unable to retrieve schedules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleError"
+                }
+              }
+            }
           }
         }
       }
     }
   },
-  "components": {},
   "tags": []
 }
