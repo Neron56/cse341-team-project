@@ -1,4 +1,5 @@
 import { MongoClient } from 'mongodb';
+import mongoose from 'mongoose';
 
 let database;
 let client;
@@ -8,15 +9,24 @@ const connectToDb = async (options = {}) => {
     return database;
   }
 
-  const connectionString = options.connectionString || process.env.MONGODB_URI;
+  const connectionString = options.connectionString ?? process.env.MONGODB_URI;
   const databaseName = options.databaseName || process.env.MONGODB_DB_NAME || 'practice';
 
   if (!connectionString) {
     throw new Error('MONGODB_URI is required.');
   }
 
-  client = new MongoClient(connectionString);
-  await client.connect();
+  const nextClient = new MongoClient(connectionString);
+  await nextClient.connect();
+
+  try {
+    await mongoose.connect(connectionString, { dbName: databaseName });
+  } catch (error) {
+    await nextClient.close();
+    throw error;
+  }
+
+  client = nextClient;
   database = client.db(databaseName);
   return database;
 };
@@ -29,11 +39,18 @@ const getDb = () => {
 };
 
 const closeDb = async () => {
-  if (client) {
-    await client.close();
-    client = undefined;
-    database = undefined;
+  const currentClient = client;
+  client = undefined;
+  database = undefined;
+
+  const closeOperations = [];
+  if (currentClient) {
+    closeOperations.push(currentClient.close());
   }
+  if (mongoose.connection.readyState !== 0) {
+    closeOperations.push(mongoose.disconnect());
+  }
+  await Promise.all(closeOperations);
 };
 
 export { closeDb, connectToDb, getDb };

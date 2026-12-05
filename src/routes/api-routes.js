@@ -1,8 +1,16 @@
 
 import { Router } from 'express';
-import { getSchedulesByTripAndMonth, getSchedulesByTripId } from '../controllers/schedules.js';
+import {
+  getAllSchedules,
+  getScheduleById,
+  getSchedulesByTripAndMonth,
+  getSchedulesByTripId
+} from '../controllers/schedules.js';
 
 const router = Router();
+
+router.get('/schedules', getAllSchedules);
+router.get('/schedules/:id', getScheduleById);
 
 /**
  * @openapi
@@ -34,8 +42,11 @@ const router = Router();
  *       500:
  *         description: Unable to retrieve schedules
  */
-router.get('/trips/:tripId/schedules', (req, res) =>
-  req.query.month ? getSchedulesByTripAndMonth(req, res) : getSchedulesByTripId(req, res)
-);
+router.get('/trips/:tripId/schedules', (req, res) => {
+  if (req.query.month === undefined) {
+    return getSchedulesByTripId(req, res);
+  }
+  return getSchedulesByTripAndMonth(req, res);
+});
 
 export default router;
