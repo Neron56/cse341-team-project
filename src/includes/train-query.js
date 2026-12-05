@@ -19,7 +19,7 @@ const positiveInteger = (value, field, fallback, maximum = Number.MAX_SAFE_INTEG
 
 export const parseTrainQuery = (query) => {
   for (const field of Object.keys(query)) {
-    if (!['page', 'limit'].includes(field)) {
+    if (!['page', 'limit', 'q', 'powerSource', 'sort', 'order'].includes(field)) {
       throw new TrainQueryError(field, 'Unsupported query parameter.');
     }
   }
@@ -28,5 +28,29 @@ export const parseTrainQuery = (query) => {
   if (!Number.isSafeInteger((page - 1) * limit)) {
     throw new TrainQueryError('page', 'The requested page offset is too large.');
   }
-  return { page, limit };
+  const singleString = (field, fallback) => {
+    const value = query[field];
+    if (value === undefined) return fallback;
+    if (typeof value !== 'string' || !value.trim()) {
+      throw new TrainQueryError(field, `${field} must be a single nonempty string.`);
+    }
+    return value.trim();
+  };
+  const q = singleString('q', null);
+  const powerSource = singleString('powerSource', null);
+  const sort = singleString('sort', 'name');
+  const order = singleString('order', 'asc');
+  if (q !== null && q.length > 100) {
+    throw new TrainQueryError('q', 'Search text must be at most 100 characters.');
+  }
+  if (powerSource !== null && !['Electric', 'Diesel', 'Steam'].includes(powerSource)) {
+    throw new TrainQueryError('powerSource', 'powerSource must be Electric, Diesel or Steam.');
+  }
+  if (!['name', 'capacity', 'maxSpeedKmh'].includes(sort)) {
+    throw new TrainQueryError('sort', 'sort must be name, capacity or maxSpeedKmh.');
+  }
+  if (!['asc', 'desc'].includes(order)) {
+    throw new TrainQueryError('order', 'order must be asc or desc.');
+  }
+  return { page, limit, q, powerSource, sort, order };
 };

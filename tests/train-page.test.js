@@ -34,6 +34,51 @@ const start = async (fetch) => {
 };
 
 describe('train catalogue browser behavior', () => {
+  test('Apply resets the page; pagination keeps applied filters; Clear restores defaults', async () => {
+    const fetch = vi.fn(async (url) => result(Number(new URL(url, 'http://localhost').searchParams.get('page'))));
+    const doc = await start(fetch);
+    doc.getElementById('trains-next').click();
+    await tick();
+    doc.getElementById('trains-q').value = ' panorama ';
+    doc.getElementById('trains-power').value = 'Electric';
+    doc.getElementById('trains-sort').value = 'capacity';
+    doc.getElementById('trains-order').value = 'desc';
+    doc.getElementById('trains-query').dispatchEvent(new dom.window.Event('submit', { cancelable: true }));
+    await tick();
+    let params = new URL(fetch.mock.lastCall[0], 'http://localhost').searchParams;
+    expect(Object.fromEntries(params)).toEqual({ page: '1', limit: '10', q: 'panorama', powerSource: 'Electric', sort: 'capacity', order: 'desc' });
+    doc.getElementById('trains-q').value = 'unsubmitted draft';
+    doc.getElementById('trains-next').click();
+    await tick();
+    params = new URL(fetch.mock.lastCall[0], 'http://localhost').searchParams;
+    expect(params.get('q')).toBe('panorama');
+    expect(params.get('page')).toBe('2');
+    expect(params.get('powerSource')).toBe('Electric');
+    doc.getElementById('trains-clear').click();
+    await tick();
+    expect(Object.fromEntries(new URL(fetch.mock.lastCall[0], 'http://localhost').searchParams))
+      .toEqual({ page: '1', limit: '10', sort: 'name', order: 'asc' });
+    expect(doc.getElementById('trains-q').value).toBe('');
+  });
+
+  test('a late failed search cannot hide or replace a newer successful search', async () => {
+    const pending = [];
+    const fetch = vi.fn(async () => new Promise((resolve, reject) => pending.push({ resolve, reject })));
+    const doc = await start(fetch);
+    doc.getElementById('trains-q').value = 'heritage';
+    doc.getElementById('trains-query').dispatchEvent(new dom.window.Event('submit', { cancelable: true }));
+    doc.getElementById('trains-q').value = 'panorama';
+    doc.getElementById('trains-query').dispatchEvent(new dom.window.Event('submit', { cancelable: true }));
+    pending[2].resolve(result(1, 1, 'Panorama'));
+    await tick();
+    pending[1].reject(new Error('old request failed'));
+    pending[0].resolve(result(1, 1, 'Old initial page'));
+    await tick();
+    expect(doc.querySelector('[data-field="name"]').textContent).toBe('Panorama');
+    expect(doc.getElementById('trains-error').hidden).toBe(true);
+    expect(doc.getElementById('trains-loading').hidden).toBe(true);
+  });
+
   test('requests ten records and navigates Next/Previous without navigation', async () => {
     const fetch = vi.fn(async (url) => result(Number(new URL(url, 'http://localhost').searchParams.get('page'))));
     const doc = await start(fetch);

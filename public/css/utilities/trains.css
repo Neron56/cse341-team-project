@@ -20,6 +20,38 @@
 .trains-catalog {
     display: block;
 
+    #trains-query {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        align-items: end;
+        gap: var(--space-sm);
+        padding: var(--space-md);
+        margin-block: var(--space-lg);
+        border: 1px solid #b7c4e8;
+        border-radius: var(--radius-sm);
+        background: #f8faff;
+    }
+
+    #trains-query input,
+    #trains-query select {
+        padding: var(--space-sm);
+        width: 100%;
+        box-sizing: border-box;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .train-query-field {
+        display: grid;
+        gap: var(--space-xs);
+        min-width: 0;
+    }
+
+    .train-query-actions {
+        display: flex;
+        gap: var(--space-sm);
+    }
+
     nav[aria-label="Train pages"] {
         display: flex;
         flex-wrap: wrap;

@@ -8,6 +8,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const status = document.getElementById('trains-status');
   const previous = document.getElementById('trains-previous');
   const next = document.getElementById('trains-next');
+  const form = document.getElementById('trains-query');
+  const searchInput = document.getElementById('trains-q');
+  const powerInput = document.getElementById('trains-power');
+  const sortInput = document.getElementById('trains-sort');
+  const orderInput = document.getElementById('trains-order');
+  let applied = { q: '', powerSource: '', sort: 'name', order: 'asc' };
   let page = 1;
   let pagination;
   let requestedPage = 1;
@@ -48,6 +54,9 @@ document.addEventListener('DOMContentLoaded', () => {
     next.disabled = true;
     try {
       const params = new URLSearchParams({ page: String(targetPage), limit: '10' });
+      for (const [key, value] of Object.entries(applied)) {
+        if (value) params.set(key, value);
+      }
       const response = await fetch(`/api/trains?${params}`);
       if (!response.ok) throw new Error('Request failed');
       const result = await response.json();
@@ -89,5 +98,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (pagination?.hasNextPage) load(page + 1);
   });
   retry.addEventListener('click', () => load(requestedPage));
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    applied = {
+      q: searchInput.value.trim(), powerSource: powerInput.value,
+      sort: sortInput.value, order: orderInput.value
+    };
+    load(1);
+  });
+  document.getElementById('trains-clear').addEventListener('click', () => {
+    form.reset();
+    applied = { q: '', powerSource: '', sort: 'name', order: 'asc' };
+    load(1);
+  });
   load(1);
 });

@@ -8,6 +8,40 @@
 </section>
 
 <section class="trains-catalog">
+    <form id="trains-query">
+        <div class="train-query-field">
+        <label for="trains-q">Search trains</label>
+        <input id="trains-q" name="q" type="search" maxlength="100" placeholder="Try panorama or heritage">
+        </div>
+        <div class="train-query-field">
+        <label for="trains-power">Power source</label>
+        <select id="trains-power" name="powerSource">
+            <option value="">All power sources</option>
+            <option>Electric</option>
+            <option>Diesel</option>
+            <option>Steam</option>
+        </select>
+        </div>
+        <div class="train-query-field">
+        <label for="trains-sort">Sort by</label>
+        <select id="trains-sort" name="sort">
+            <option value="name">Name</option>
+            <option value="capacity">Capacity</option>
+            <option value="maxSpeedKmh">Top speed</option>
+        </select>
+        </div>
+        <div class="train-query-field">
+        <label for="trains-order">Order</label>
+        <select id="trains-order" name="order">
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+        </select>
+        </div>
+        <div class="train-query-actions">
+        <button type="submit">Apply</button>
+        <button id="trains-clear" type="button">Clear</button>
+        </div>
+    </form>
     <div class="trains-state" id="trains-loading" role="status">Loading trains...</div>
     <div class="trains-state trains-error" id="trains-error" role="alert" hidden></div>
     <button id="trains-retry" type="button" hidden>Retry</button>
