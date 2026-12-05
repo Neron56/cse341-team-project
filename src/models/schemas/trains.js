@@ -62,6 +62,9 @@ const trainSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    collection: 'trains',
+    autoIndex: false,
+    autoCreate: false,
   }
 );
 

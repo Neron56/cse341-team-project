@@ -1,0 +1,230 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Kizuna Rail Trains API",
+    "version": "1.0.0",
+    "description": "Public train catalogue. All list responses are paginated; trains is a compatibility alias for data. No authentication is required."
+  },
+  "paths": {
+    "/api/trains": {
+      "get": {
+        "operationId": "listTrains",
+        "summary": "List a page of trains",
+        "description": "Sorted by name ascending, then _id ascending. Empty/out-of-range pages return 200 without clamping the page. Counts and records are separate reads; concurrent changes can shift offset pages. Unknown, repeated, structured, blank, noncanonical and unsafe pagination values are rejected.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "1-based positive safe integer; the computed offset must also be safe.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of train records in this response.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Requested train page and metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unsupported query parameters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected database error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "Unable to load trains."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Train": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "imageAlt": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "powerSource": {
+            "type": "string"
+          },
+          "bestFor": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "maxSpeedKmh": {
+            "type": "number"
+          },
+          "capacity": {
+            "type": "number"
+          }
+        }
+      },
+      "Pagination": {
+        "type": "object",
+        "required": [
+          "page",
+          "limit",
+          "totalItems",
+          "totalPages",
+          "hasNextPage",
+          "hasPreviousPage"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "totalItems": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Ceiling of totalItems/limit; zero when there are no matches."
+          },
+          "hasNextPage": {
+            "type": "boolean"
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "description": "True when page > 1 and matching records exist, including out-of-range pages."
+          }
+        }
+      },
+      "TrainPage": {
+        "type": "object",
+        "required": [
+          "data",
+          "trains",
+          "pagination"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Train"
+            }
+          },
+          "trains": {
+            "type": "array",
+            "description": "Compatibility alias containing the same page as data.",
+            "items": {
+              "$ref": "#/components/schemas/Train"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "example": {
+          "data": [],
+          "trains": [],
+          "pagination": {
+            "page": 1,
+            "limit": 10,
+            "totalItems": 0,
+            "totalPages": 0,
+            "hasNextPage": false,
+            "hasPreviousPage": false
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": [
+          "errors"
+        ],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "message"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
