@@ -68,6 +68,10 @@ const trainSchema = new mongoose.Schema(
   }
 );
 
+trainSchema.index({ name: 'text', description: 'text', operator: 'text', type: 'text', bestFor: 'text' }, {
+  name: 'train_catalog_text'
+});
+
 const train = mongoose.model("Train", trainSchema);
 
 export default train;

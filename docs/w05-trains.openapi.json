@@ -2,15 +2,15 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Kizuna Rail Trains API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Public train catalogue. All list responses are paginated; trains is a compatibility alias for data. No authentication is required."
   },
   "paths": {
     "/api/trains": {
       "get": {
         "operationId": "listTrains",
-        "summary": "List a page of trains",
-        "description": "Sorted by name ascending, then _id ascending. Empty/out-of-range pages return 200 without clamping the page. Counts and records are separate reads; concurrent changes can shift offset pages. Unknown, repeated, structured, blank, noncanonical and unsafe pagination values are rejected.",
+        "summary": "Search, filter and sort a page of trains",
+        "description": "Public text search across name, description, operator, type and bestFor using a MongoDB text index ($text/$search). MongoDB word/stem, quoted-phrase and exclusion semantics apply; this is not substring or regex search. Power source combines with search using AND. Sort uses _id in the same direction to break ties. Empty/out-of-range pages return 200 without clamping the requested page. Counts and records use the same filter in separate reads; concurrent writes may shift pages. Unknown, repeated, structured and blank supplied parameters are rejected.",
         "parameters": [
           {
             "name": "page",
@@ -32,6 +32,54 @@
               "minimum": 1,
               "maximum": 50,
               "default": 10
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Trimmed text-search expression; omit for no search.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "powerSource",
+            "in": "query",
+            "description": "Exact power-source filter. Omit for all sources.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Electric",
+                "Diesel",
+                "Steam"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "capacity",
+                "maxSpeedKmh"
+              ],
+              "default": "name"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
             }
           }
         ],
@@ -166,7 +214,8 @@
         "required": [
           "data",
           "trains",
-          "pagination"
+          "pagination",
+          "query"
         ],
         "properties": {
           "data": {
@@ -184,6 +233,9 @@
           },
           "pagination": {
             "$ref": "#/components/schemas/Pagination"
+          },
+          "query": {
+            "$ref": "#/components/schemas/TrainQuery"
           }
         },
         "example": {
@@ -196,6 +248,12 @@
             "totalPages": 0,
             "hasNextPage": false,
             "hasPreviousPage": false
+          },
+          "query": {
+            "q": null,
+            "powerSource": null,
+            "sort": "name",
+            "order": "asc"
           }
         }
       },
@@ -222,6 +280,47 @@
                 }
               }
             }
+          }
+        }
+      },
+      "TrainQuery": {
+        "type": "object",
+        "required": [
+          "q",
+          "powerSource",
+          "sort",
+          "order"
+        ],
+        "properties": {
+          "q": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "powerSource": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "Electric",
+              "Diesel",
+              "Steam",
+              null
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "name",
+              "capacity",
+              "maxSpeedKmh"
+            ]
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ]
           }
         }
       }

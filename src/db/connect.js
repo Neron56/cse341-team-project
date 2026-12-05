@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import Train from '../models/schemas/trains.js';
 
 let database;
 
@@ -15,6 +16,12 @@ const connectToDb = async (options = {}) => {
   }
 
   await mongoose.connect(connectionString, { dbName: databaseName });
+  try {
+    await Train.createIndexes();
+  } catch (error) {
+    await mongoose.disconnect();
+    throw error;
+  }
   database = mongoose.connection.db;
   return database;
 };
