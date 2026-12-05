@@ -1,10 +1,33 @@
 //src/models/trains.js. 
-import train from "./schemas/trains.js";
+import Train from "./schemas/trains.js";
 
 export async function getTrainById(id) {
-  return train.findOne({ id }).lean();
+  return Train.findOne({ id }).lean();
 }
 
 export async function getAllTrains() {
-  return train.find({}).lean();
+  return Train.find({}).lean();
 }
+
+export const getPaginatedTrains = async ({ page, limit }) => {
+  const filter = {};
+  const [data, totalItems] = await Promise.all([
+    Train.find(filter)
+      .select('_id id name operator imageUrl imageAlt type maxSpeedKmh capacity powerSource bestFor description')
+      .sort({ name: 1, _id: 1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    Train.countDocuments(filter)
+  ]);
+  const totalPages = Math.ceil(totalItems / limit);
+  return {
+    data,
+    trains: data,
+    pagination: {
+      page, limit, totalItems, totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1 && totalItems > 0
+    }
+  };
+};

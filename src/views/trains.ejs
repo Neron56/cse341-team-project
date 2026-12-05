@@ -8,10 +8,18 @@
 </section>
 
 <section class="trains-catalog">
-    <div class="trains-state" id="trains-loading">Loading trains...</div>
-    <div class="trains-state trains-error" id="trains-error" hidden></div>
+    <div class="trains-state" id="trains-loading" role="status">Loading trains...</div>
+    <div class="trains-state trains-error" id="trains-error" role="alert" hidden></div>
+    <button id="trains-retry" type="button" hidden>Retry</button>
+    <p id="trains-empty" hidden>No trains found.</p>
 
     <div class="trains-grid" id="trains-list"></div>
+
+    <nav aria-label="Train pages">
+        <button id="trains-previous" type="button" disabled>Previous</button>
+        <span id="trains-status" role="status" aria-live="polite"></span>
+        <button id="trains-next" type="button" disabled>Next</button>
+    </nav>
 
     <template id="train-card-template">
         <article class="train-card">
@@ -52,5 +60,7 @@
         </article>
     </template>
 </section>
+
+<script src="/js/trains.js" defer></script>
 
 <%- include('./partials/footer') %>

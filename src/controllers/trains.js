@@ -1,7 +1,9 @@
+import { parseTrainQuery, TrainQueryError } from '../includes/train-query.js';
 //src/controllers/trains.js
 import {
   getTrainById as findTrainById,
   getAllTrains as findAllTrains,
+  getPaginatedTrains,
 } from "../models/trains.js";
 
 export async function getTrainById(req, res) {
@@ -39,3 +41,15 @@ export async function getAllTrains(req, res) {
     });
   }
 }
+
+export const trainsApi = async (req, res) => {
+  try {
+    const options = parseTrainQuery(req.query);
+    return res.json(await getPaginatedTrains(options));
+  } catch (error) {
+    if (error instanceof TrainQueryError) {
+      return res.status(400).json({ errors: [{ field: error.field, message: error.message }] });
+    }
+    return res.status(500).json({ error: 'Unable to load trains.' });
+  }
+};

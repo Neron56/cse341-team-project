@@ -1,5 +1,5 @@
 import railTripsRouter from './trips.js';
-import { trainsApi, trainsPage } from './trains.js';
+import { trainsApi, trainsOpenApi, trainsPage } from './trains.js';
 import { Router } from 'express';
 import { homePage, aboutPage, testErrorPage } from './index.js';
 
@@ -16,6 +16,7 @@ router.get('/trains', trainsPage);
 
 // Trains API
 router.get('/api/trains', trainsApi);
+router.get('/api/trains/openapi.json', trainsOpenApi);
 
 // Rail trips
 router.use('/trips', railTripsRouter);
