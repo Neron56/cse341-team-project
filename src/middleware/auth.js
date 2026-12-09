@@ -39,5 +39,23 @@ const requirePageRole = (role) => {
     return next();
 }};
 
+const requireSelfOrAdmin = () => {
+    return (req, res, next) => {
+        const sessionUser = req.session?.user;
 
-export { requireApiLogin, requireApiRole, requirePageLogin, requirePageRole };
+        if (!sessionUser) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+
+        const sessionId = String(sessionUser._id);
+        const roleName = sessionUser.role?.name ?? sessionUser.role;
+
+        if (roleName === 'admin' || sessionId === req.params.id) {
+            return next();
+        }
+
+        return res.status(403).json({ error: 'You do not have permission to do this' });
+    };
+}
+
+export { requireApiLogin, requireApiRole, requirePageLogin, requirePageRole, requireSelfOrAdmin };

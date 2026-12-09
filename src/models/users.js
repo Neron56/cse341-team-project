@@ -64,3 +64,6 @@ export async function getPaginatedUsers({ filter = {} ,page, limit, sort, order 
 export async function getRoleByName(roleName){
     return await role.findOne({ name: roleName }).lean();
 };
+export async function findUserById(_id) {
+    return user.findById(_id).select('-passwordHash').populate('role','name').lean();
+}

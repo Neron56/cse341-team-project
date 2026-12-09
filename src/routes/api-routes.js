@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { createUsersList } from '../controllers/users.js';
-import { requireApiRole } from '../middleware/auth.js';
+import { createUsersList, getUserById } from '../controllers/users.js';
+import { requireApiLogin, requireApiRole, requireSelfOrAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -68,5 +68,35 @@ const router = Router();
  *         description: Unable to retrieve users
  */
 router.get('/users', requireApiRole('admin'), createUsersList)
+
+/**
+ * @openapi
+ * /api/users/{id}:
+ *   get:
+ *     summary: Get one user by id (the user themselves, or an admin)
+ *     tags:
+ *       - users
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The user's id
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: User returned successfully
+ *       400:
+ *         description: Invalid user id
+ *       401:
+ *         description: Not authenticated
+ *       403:
+ *         description: Not the user's own record and not an admin
+ *       404:
+ *         description: User not found
+ *       500:
+ *         description: Unable to retrieve user
+ */
+router.get('/users/:id', requireApiLogin(), requireSelfOrAdmin(), getUserById);
 
 export default router;

@@ -1,5 +1,6 @@
 import role from "../models/schemas/roles.js";
-import { authenticateUser, createUser, getPaginatedUsers, getRoleByName } from "../models/users.js";
+import { authenticateUser, createUser, findUserById, getPaginatedUsers, getRoleByName } from "../models/users.js";
+import mongoose from 'mongoose';
 
 const processLoginForm = async (req,res) => {
     const {email, password} = req.body;
@@ -147,8 +148,32 @@ const createUsersList = async (req, res, next) => {
             }
         });
     } catch (error) {
-        next(error);
+        return next(error);
     }
 };
 
-export {processLoginForm, processUserRegistrationForm, processLogout, createUsersList};
+const getUserById = async (req,res,next) => {
+    try{
+        const { id } = req.params;
+
+        if(!mongoose.isValidObjectId(id)){
+            return res.status(400).json({
+                errors: [{field: 'id', message: 'id must be a valid user id' }]
+            });
+        }
+
+        const foundUser = await findUserById(id);
+
+        if (!foundUser) {
+            return res.status(404).json({
+                errors: [{field: 'id', message: 'user not found' }]
+            });
+        }
+
+        return res.status(200).json({data: foundUser});
+    } catch(error) {
+        return next(error);
+    }
+}
+
+export {processLoginForm, processUserRegistrationForm, processLogout, createUsersList, getUserById};
