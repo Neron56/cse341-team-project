@@ -79,6 +79,28 @@ describe('GET /api/trips', () => {
       expect(response.body).toHaveProperty('error');
     }
   );
+
+  test('returns the known seeded trip with its public API fields', async () => {
+    const response = await request(app).get('/api/trips');
+    const alpine = response.body.data.find((trip) => trip.id === 'alpine-panorama');
+
+    expect(response.status).toBe(200);
+    expect(alpine).toEqual(
+      expect.objectContaining({
+        id: 'alpine-panorama',
+        name: 'Alpine Panorama Express',
+        description: expect.stringContaining('Japanese Alps'),
+        region: 'central',
+        startStation: 'nagoya',
+        endStation: 'toyama',
+        duration: '4.5 hours',
+        distance: 180,
+        bestSeason: 'autumn',
+        highlights: expect.arrayContaining(['Mount Tateyama views']),
+        operatingMonths: expect.arrayContaining([4, 11]),
+      })
+    );
+  });
 });
 
 describe('GET /api/trips/:id', () => {
@@ -88,7 +110,14 @@ describe('GET /api/trips/:id', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(response.body.name).toBe('Alpine Panorama Express');
+    expect(response.body).toEqual(
+      expect.objectContaining({
+        id: 'alpine-panorama',
+        name: 'Alpine Panorama Express',
+        region: 'central',
+        bestSeason: 'autumn',
+      })
+    );
   });
 
   test('returns 404 when a trip does not exist', async () => {
