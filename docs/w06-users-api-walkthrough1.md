@@ -1,5 +1,7 @@
 # Walkthrough: Single-User Endpoint and Read Tests
 
+Video Walkthrough Link: https://youtu.be/DbZblX1FCW4
+
 ## Setup
 1. Pull the branch and run `npm install`.
 2. Make sure `.env` has `MONGODB_URI` and `SESSION_SECRET` (needed only to run the app by hand, not for the tests).
