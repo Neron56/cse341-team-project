@@ -1,5 +1,7 @@
 # Walkthrough: Pagination, Role Filter, and Search Tests
 
+video walkthrough link: https://youtu.be/zejMRwB3jg0
+
 ## Setup
 1. Pull the branch and run `npm install`.
 2. No `.env` values are needed to run the tests. They use an in-memory MongoDB and dummy values from `vitest.config.js`.
