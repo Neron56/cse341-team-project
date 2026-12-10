@@ -2,6 +2,9 @@ import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
 import { closeDb, connectToDb, getDb } from '../src/db/connect.js';
 import { initializeDatabase } from '../src/db/initialize.js';
 
+// Test-only value so app.js can initialize express-session in QA.
+process.env.SESSION_SECRET ||= 'week06-local-test-only';
+
 const connectionString = inject('MONGODB_TEST_URI');
 
 beforeAll(async () => {
