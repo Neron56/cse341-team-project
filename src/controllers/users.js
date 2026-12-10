@@ -1,5 +1,5 @@
 import role from "../models/schemas/roles.js";
-import { authenticateUser, createUser, findUserById, getPaginatedUsers, getRoleByName } from "../models/users.js";
+import { authenticateUser, createUser, deleteUserById, findUserById, getPaginatedUsers, getRoleByName, updateUserById } from "../models/users.js";
 import mongoose from 'mongoose';
 
 const processLoginForm = async (req,res) => {
@@ -56,6 +56,8 @@ const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const allowedSortedFields = ['displayName', 'username', 'email'];
 const allowedRoleFields = ['admin', 'user'];
 const allowedOrderedFields = ['asc', 'desc'];
+const forbiddenUpdateFields = ['role', 'password', 'passwordHash'];
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const parsePositiveInteger = (value, defaultValue) => {
     if (value === undefined) {
@@ -176,4 +178,110 @@ const getUserById = async (req,res,next) => {
     }
 }
 
-export {processLoginForm, processUserRegistrationForm, processLogout, createUsersList, getUserById};
+const updateUser = async (req,res,next) => {
+    try{
+        const { id } = req.params;
+
+        if(!mongoose.isValidObjectId(id)){
+            return res.status(400).json({
+                errors: [{field: 'id', message: 'id must be a valid user id' }]
+            });
+        }
+
+        const body = req.body ?? {};
+        const errors = [];
+
+        forbiddenUpdateFields.forEach((field) => {
+            if (field in body) {
+                errors.push({ field, message: `${field} cannot be changed here` });
+            }
+        });
+
+        const changes = {};
+
+        if (body.displayName !== undefined) {
+            const displayName = typeof body.displayName === 'string' ? body.displayName.trim() : '';
+            if(!displayName || displayName.length > 50) {
+                errors.push({field: 'displayName', message: 'display name must be 1 to 50 characters'})
+            } else {
+                changes.displayName = displayName;
+            }
+        }
+
+        if (body.email !== undefined) {
+            const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+            if (!emailPattern.test(email) || email.length > 254) {
+                errors.push({ field: 'email', message: 'email must be a valid email address' });
+            } else {
+                changes.email = email;
+            }
+        }
+
+        if (errors.length === 0 && Object.keys(changes).length === 0) {
+            errors.push({ field: 'body', message: 'provide displayName or email to update' });
+        }
+
+        if (errors.length > 0) {
+            return res.status(400).json({ errors });
+        }
+
+        const updatedUser = await updateUserById(id, changes);
+
+        if (!updatedUser) {
+            return res.status(404).json({
+                errors: [{ field: 'id', message: 'user not found' }]
+            });
+        }
+
+        const sessionUserId = String(req.session.user._id ?? req.session.user.id);
+        if (sessionUserId === id && changes.displayName) {
+            req.session.user.displayName = changes.displayName;
+        }
+
+        return res.status(200).json({ data: updatedUser });
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                errors: [{ field: 'email', message: 'email is already in use' }]
+            });
+        }
+        return next(error);
+    }
+}
+
+const deleteUser = async (req,res,next) => {
+    try{
+        const { id } = req.params;
+        if(!mongoose.isValidObjectId(id)){
+            return res.status(400).json({
+                errors: [{field: 'id', message: 'id must be a valid user id' }]
+            });
+        }
+
+        const deletedUser = await deleteUserById(id);
+        
+        if(!deletedUser) {
+            return res.status(404).json({
+                errors: [{field: 'id', message: 'user not found'}]
+            });
+        }
+
+        const sessionUserId = String(req.session.user._id ?? req.session.user.id);
+
+        if (sessionUserId === id) {
+            return req.session.destroy((error) => {
+                if (error) {
+                    return next(error);
+                }
+
+                res.clearCookie('connect.sid');
+                return res.status(200).json({message: 'Your account was deleted'});
+            });
+        }
+
+        return res.status(200).json({message: 'User deleted'});
+    } catch (error) {
+        return next(error);
+    }
+}
+export {processLoginForm, processUserRegistrationForm, processLogout, createUsersList, getUserById, updateUser, deleteUser};

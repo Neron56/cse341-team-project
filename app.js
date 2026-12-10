@@ -59,6 +59,7 @@ app.use((req, res, next) => {
 
 // Render the appropriate error page.
 app.use((err, req, res, next) => {
+    console.error(err);
     const status = err.status || 500;
     const template = status === 404 ? '404' : '500';
     const context = {

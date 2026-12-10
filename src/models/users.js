@@ -64,6 +64,14 @@ export async function getPaginatedUsers({ filter = {} ,page, limit, sort, order 
 export async function getRoleByName(roleName){
     return await role.findOne({ name: roleName }).lean();
 };
+
 export async function findUserById(_id) {
     return user.findById(_id).select('-passwordHash').populate('role','name').lean();
+}
+
+export async function updateUserById(_id, changes){
+    return user.findByIdAndUpdate(_id, changes, {new: true, runValidators: true}).select('-passwordHash').populate('role', 'name').lean();
+}
+export async function deleteUserById(id) {
+    return user.findByIdAndDelete(id).select('_id').lean();
 }
